@@ -1,29 +1,29 @@
 # 创新学分申领管理平台
 
-基于 **Spring Cloud 微服务架构** 的高校创新学分申领与审核平台：学生在线申报竞赛/项目成果，管理员审批并统计，同时提供比赛信息发布与技术求助社区。
+基于 **Spring Cloud 微服务架构** 的高校创新学分申领与审核平台 —— 学生在线申报竞赛 / 项目成果，管理员审批并统计，同时提供比赛信息发布与技术求助社区。
+
+[**快速开始**](#快速开始) · [**功能概览**](#功能概览) · [**技术栈**](#技术栈) · [**接口文档**](#接口文档) · [**配置说明**](#配置说明) · [**项目截图**](#项目截图) · [**测试与质量**](#测试与质量) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md)
 
 [![CI](https://github.com/in12s/credit-system/actions/workflows/ci.yml/badge.svg)](https://github.com/in12s/credit-system/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://openjdk.org/projects/jdk/17/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.12-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.6-6db33f.svg)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
----
+**创新学分申领管理平台（credit-system，v1.1.0）** 由 7 个 Spring Boot 服务与 1 个 Vue 3 前端组成，覆盖「登录认证 → 申领提交 → 管理员审批 → 学分统计」完整业务闭环。网关统一完成 JWT 校验与 RBAC，业务服务只信任网关注入的身份头；申领状态机、学分规则、审计日志与统计缓存全部在服务端强制执行。
 
-## 目录
+仓库提供以下核心能力：
 
-- [功能概览](#功能概览)
-- [技术栈](#技术栈)
-- [模块说明](#模块说明)
-- [快速开始](#快速开始)
-- [默认账号](#默认账号)
-- [配置说明](#配置说明)
-- [接口文档](#接口文档)
-- [项目截图](#项目截图)
-- [目录结构](#目录结构)
-- [测试与质量](#测试与质量)
-- [贡献指南](#贡献指南)
-- [安全策略](#安全策略)
+| 能力 | 说明 |
+| --- | --- |
+| 申领与审批闭环 | 学生上传证明材料提交创新学分申领；管理员批准 / 驳回并可核准分值；`0 待审核 → 1 已批准 / 2 已驳回`，`2 → 1` 可复核。 |
+| 统一认证与鉴权 | JWT（`jti` / `iss` / `aud`）+ 网关 RBAC + 业务服务 `AuthGuard` 双重校验；客户端伪造的 `userId`、`role` 一律忽略。 |
+| 统计与观测 | 仪表盘统计（跨服务聚合，Redis 缓存 60s 自动降级）、Actuator 健康探针、Prometheus 指标、`traceId` 全链路透传、`sys_audit_log` 业务审计日志。 |
+| 内容与社区 | 比赛信息维护与查询、技术求助 / 公告帖子与回复、指导教师档案管理。 |
+| 工程质量 | 后端 175 个单元测试 + JaCoCo 覆盖率门槛；前端 69 个 Vitest 用例 + ESLint 9；GitHub Actions 三 job CI。 |
+
+[查看更新日志 →](CHANGELOG.md) · [打开接口文档 →](#接口文档) · [使用默认账号登录 →](#默认账号) · [浏览项目截图 →](#项目截图)
 
 ---
 
@@ -31,8 +31,8 @@
 
 | 角色 | 能力 |
 | --- | --- |
-| 学生(STUDENT) | 提交创新学分申领（上传证明材料）、查看个人学分与历史申领、撤回待审核记录、浏览比赛信息、发布/回复技术求助 |
-| 管理员(ADMIN) | 审批申领（批准/驳回，可核准分值）、管理申领记录、查看仪表盘统计、管理比赛信息、管理指导教师、查看学生学分数据、管理社区内容 |
+| 学生(STUDENT) | 提交创新学分申领（上传证明材料）、查看个人学分与历史申领、撤回待审核记录、浏览比赛信息、发布 / 回复技术求助 |
+| 管理员(ADMIN) | 审批申领（批准 / 驳回，可核准分值）、管理申领记录、查看仪表盘统计、管理比赛信息、管理指导教师、查看学生学分数据、管理社区内容 |
 | 指导教师(INSTRUCTOR) | 教师档案展示（登录后由管理员维护其信息） |
 
 核心业务约定：
@@ -49,13 +49,13 @@
 | 层次 | 选型 |
 | --- | --- |
 | 后端框架 | Spring Boot 3.2.12、Spring Cloud 2023.0.6、Spring Cloud Alibaba 2023.0.1.3 |
-| 网关/注册 | Spring Cloud Gateway、Nacos Discovery/Config（配置中心） |
+| 网关 / 注册 | Spring Cloud Gateway、Nacos Discovery / Config（配置中心） |
 | 持久层 | MyBatis-Plus 3.5.6（分页插件）、MySQL 8、Druid、Flyway 版本化迁移（`credit-apply` 执行） |
 | 认证鉴权 | JWT（jjwt 0.12.5）+ 网关 RBAC、BCrypt |
-| 缓存/观测 | Redis 7（Spring Cache + Lettuce）、Actuator + Micrometer Prometheus、traceId（MDC）+ JSON 日志 |
+| 缓存 / 观测 | Redis 7（Spring Cache + Lettuce）、Actuator + Micrometer Prometheus、traceId（MDC）+ JSON 日志 |
 | 接口文档 | Knife4j 4.5.0（OpenAPI 3，`/doc.html`） |
 | 前端 | Vue 3.5 + Vite 6 + Element Plus 2.8 + Pinia + Vue Router + ECharts 6 |
-| 构建/部署 | Maven 3.9 多模块、Docker / docker-compose、Nginx |
+| 构建 / 部署 | Maven 3.9 多模块、Docker / docker-compose、Nginx |
 
 ---
 
@@ -69,7 +69,7 @@
 | `credit-user` | 9001 | 用户资料、密码修改、指导教师管理、学生列表、图片上传 |
 | `credit-competition` | 9002 | 比赛信息维护与查询 |
 | `credit-apply` | 9003 | 学分申领、审批状态机、仪表盘统计、学生学分汇总 |
-| `credit-community` | 9004 | 技术求助/公告帖子与回复 |
+| `credit-community` | 9004 | 技术求助 / 公告帖子与回复 |
 | `credit-web` | 5173(dev) | 前端单页应用 |
 
 ---
@@ -124,11 +124,11 @@ java -jar credit-apply/target/credit-apply-1.0.0.jar
 java -jar credit-community/target/credit-community-1.0.0.jar
 ```
 
-> 更稳妥的顺序：先启动 Nacos → auth/user/competition/apply/community → gateway。
+> 更稳妥的顺序：先启动 Nacos → auth / user / competition / apply / community → gateway。
 >
 > 可选项（配置中心 / 统计缓存）：
 > - **Nacos 配置中心**：执行 `sh deploy/nacos/publish-config.sh`（或按 `deploy/nacos/README.md` 在控制台手工发布）后，各服务启动时会从 Nacos 拉取 `credit-xxx.yml`；未发布时自动回退本地 `application.yml`（`optional:` 导入）。网关限流阈值修改发布后无需重启即可生效。Windows 下启动参数需带 `-Dfile.encoding=UTF-8`，否则含中文的 YAML 会解析失败。
-> - **Redis 统计缓存**：`credit-apply` 需要本地 Redis（默认 `localhost:6379`，可用 `REDIS_HOST`/`REDIS_PORT` 覆盖）；Redis 未启动或故障时统计接口自动降级直查数据库，不影响使用。
+> - **Redis 统计缓存**：`credit-apply` 需要本地 Redis（默认 `localhost:6379`，可用 `REDIS_HOST` / `REDIS_PORT` 覆盖）；Redis 未启动或故障时统计接口自动降级直查数据库，不影响使用。
 
 ### 4. 启动前端
 
@@ -197,11 +197,11 @@ docker compose up -d --build
 | POST | `/auth/login` | 公开 | 登录换取 JWT |
 | GET | `/auth/me` | 已登录 | 获取当前登录用户（服务端角色，供路由守卫校验） |
 | POST | `/apply/submit` | STUDENT | 提交申领（服务器校验分值、状态强制待审核） |
-| PUT | `/apply/audit` | ADMIN | 审批（批准/驳回，状态机约束） |
+| PUT | `/apply/audit` | ADMIN | 审批（批准 / 驳回，状态机约束） |
 | GET | `/apply/all` | ADMIN | 分页查询全部申领（可按 status 过滤） |
 | GET | `/apply/stat/dashboard` | ADMIN | 仪表盘统计 |
 | GET | `/apply/stat/students` | ADMIN | 全部学生学年学分汇总（聚合，避免 N+1） |
-| DELETE | `/apply/withdraw/{id}` | 本人/ADMIN | 撤回待审核记录 |
+| DELETE | `/apply/withdraw/{id}` | 本人 / ADMIN | 撤回待审核记录 |
 | POST | `/user/upload` | 已登录 | 上传证明图片（类型 + 魔数校验） |
 | PUT | `/user/password` | 已登录 | 修改本人密码（需原密码） |
 | GET | `/apply/audit-logs` | ADMIN | 分页查询业务审计日志（可按 `action` 过滤） |
@@ -211,11 +211,11 @@ docker compose up -d --build
 
 6 个后端服务均接入 Spring Boot Actuator，仅暴露 `health` / `info`（`show-details: never`）：
 
-- 存活/就绪探针：`GET /actuator/health`、`/actuator/health/liveness`、`/actuator/health/readiness`（网关白名单放行，无需 Token）
+- 存活 / 就绪探针：`GET /actuator/health`、`/actuator/health/liveness`、`/actuator/health/readiness`（网关白名单放行，无需 Token）
 - 网关其他 `/actuator/**` 端点由 `ActuatorGuardWebFilter` 兜底：`/actuator/prometheus` 仅 ADMIN 可访问（匿名 401、非管理员 403），健康探针仍匿名放行；`docker-compose.yml` 中每个 Java 服务均基于 `/actuator/health` 配置 healthcheck，`credit-web` 等待网关健康后启动。
 - **Prometheus 指标**：各服务暴露 `GET /actuator/prometheus`（Micrometer，带 `application` 标签），网关入口需 ADMIN Token 访问。
-- **链路追踪**：入口生成/沿用 `X-Trace-Id` 并响应回写，网关 → Feign 下游透传，各服务日志带 `[traceId]`；`docker` profile 下输出 JSON 日志到 `logs/{服务}.json.log`（含 `traceId` 字段）。
-- **审计日志**：提交/审批/删除/撤回申领写入 `sys_audit_log`（操作人、角色、动作、目标、IP、时间），写入失败不影响主业务。
+- **链路追踪**：入口生成 / 沿用 `X-Trace-Id` 并响应回写，网关 → Feign 下游透传，各服务日志带 `[traceId]`；`docker` profile 下输出 JSON 日志到 `logs/{服务}.json.log`（含 `traceId` 字段）。
+- **审计日志**：提交 / 审批 / 删除 / 撤回申领写入 `sys_audit_log`（操作人、角色、动作、目标、IP、时间），写入失败不影响主业务。
 
 完整列表见 `@Operation` 注解与 Knife4j 页面。
 
@@ -287,14 +287,14 @@ npm run build                              # 前端生产构建
 | 模块 | 用例数 | 覆盖内容 |
 | --- | --- | --- |
 | credit-common | 27 | JWT 签发校验、学分规则、图片魔数、AuthGuard、全局异常处理、traceId 过滤器 |
-| credit-gateway | 32 | 网关鉴权/RBAC/白名单、登录限流、traceId 透传、Actuator 端点防护、Nacos 配置接入 |
+| credit-gateway | 32 | 网关鉴权 / RBAC / 白名单、登录限流、traceId 透传、Actuator 端点防护、Nacos 配置接入 |
 | credit-auth | 9 | 登录、失败限流、禁用拦截、`/auth/me` |
-| credit-user | 27 | 资料/密码、指导教师管理、文件上传与路径穿越防护、学生简要信息 |
+| credit-user | 27 | 资料 / 密码、指导教师管理、文件上传与路径穿越防护、学生简要信息 |
 | credit-competition | 10 | 比赛 CRUD 权限与时间区间校验 |
-| credit-apply | 56 | 申领提交、审批状态机、越权、统计服务（跨服务聚合/降级）、审计日志、缓存命中与失效、图片清理 |
-| credit-community | 14 | 发帖/公告权限、作者与管理员删除/编辑权限、回复规则 |
+| credit-apply | 56 | 申领提交、审批状态机、越权、统计服务（跨服务聚合 / 降级）、审计日志、缓存命中与失效、图片清理 |
+| credit-community | 14 | 发帖 / 公告权限、作者与管理员删除 / 编辑权限、回复规则 |
 
-JaCoCo 覆盖率门槛（`mvn verify` 强制执行）：统计口径为 Controller/Service 业务类（排除 entity/dto/vo/config/mapper 及内部类），各模块 **行 ≥ 60%、分支 ≥ 50%**，报告输出到 `credit-*/target/site/jacoco/index.html`。实际基线：行 63.5%~94.0%、分支 52.0%~82.1%（common 行 63.5%、gateway 93.3%、auth 89.8%、user 77.4%、competition 81.2%、apply 94.0%、community 77.3%）。
+JaCoCo 覆盖率门槛（`mvn verify` 强制执行）：统计口径为 Controller / Service 业务类（排除 entity / dto / vo / config / mapper 及内部类），各模块 **行 ≥ 60%、分支 ≥ 50%**，报告输出到 `credit-*/target/site/jacoco/index.html`。实际基线：行 63.5%~94.0%、分支 52.0%~82.1%（common 行 63.5%、gateway 93.3%、auth 89.8%、user 77.4%、competition 81.2%、apply 94.0%、community 77.3%）。
 
 CI（GitHub Actions）在每次 push / PR 时执行：
 
@@ -306,23 +306,28 @@ CI（GitHub Actions）在每次 push / PR 时执行：
 
 安全要点已在代码层面落实：
 
-- JWT 密钥外置、启动校验长度；Token 带 `jti`/`iss`/`aud`。
-- 网关覆盖式写入 `X-User-Id`/`X-Username`/`X-Role`，客户端伪造身份头无效。
+- JWT 密钥外置、启动校验长度；Token 带 `jti` / `iss` / `aud`。
+- 网关覆盖式写入 `X-User-Id` / `X-Username` / `X-Role`，客户端伪造身份头无效。
 - 管理端接口双重校验：网关 RBAC + 业务服务 `AuthGuard`。
 - 路由守卫向服务端 `/auth/me` 确认角色后再放行受限页面，篡改本地 `localStorage` 无效。
-- 密码全链路 BCrypt；登录失败 5 次锁定 5 分钟；网关层对 `/auth/login` 按 IP 限流（默认 20 次/分钟，返回 429）。
+- 密码全链路 BCrypt；登录失败 5 次锁定 5 分钟；网关层对 `/auth/login` 按 IP 限流（默认 20 次 / 分钟，返回 429）。
 - 图片上传白名单扩展名 + 文件头魔数校验，禁止路径穿越。
 - 统一异常处理，不向前端泄露堆栈与内部信息。
 
 ---
 
-## 贡献指南
+## 文档与贡献
+
+- **使用与部署**：[快速开始](#快速开始) · [配置说明](#配置说明) · [接口文档](#接口文档) · [Nacos 配置中心](deploy/nacos/README.md)
+- **项目与治理**：[贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md) · [Pull Request 模板](.github/PULL_REQUEST_TEMPLATE.md)
 
 欢迎提交 Issue 与 Pull Request，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
-## 安全策略
-
 如发现安全漏洞，请**不要**公开提交 Issue，按 [SECURITY.md](SECURITY.md) 的流程私下反馈。
+
+项目信息：维护者 [@in12s](https://github.com/in12s) · 问题反馈 [GitHub Issues](https://github.com/in12s/credit-system/issues) · 漏洞报告 [Private vulnerability reporting](https://github.com/in12s/credit-system/security/advisories/new)。
+
+---
 
 ## 许可证
 
